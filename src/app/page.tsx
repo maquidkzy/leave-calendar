@@ -5,8 +5,9 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMont
 import { DayPicker, DateRange } from 'react-day-picker';
 import 'react-day-picker/dist/style.css';
 import Autocomplete from '@/components/Autocomplete';
+import { getHolidayMap, isPublicHoliday, hasPublicHolidayInRange } from '@/lib/holidays';
 
-type LeaveType = 'PERSONAL' | 'ANNUAL' | 'SICK';
+type LeaveType = 'PERSONAL' | 'ANNUAL' | 'SICK' | 'CDO';
 
 interface Leave {
   id: string;
@@ -26,6 +27,7 @@ export default function LeaveCalendarApp() {
     SICK: true,
     PERSONAL: true,
     ANNUAL: true,
+    CDO: true, // Always visible; not shown in Leave Filters
   });
 
   // Offcanvas
@@ -106,6 +108,11 @@ export default function LeaveCalendarApp() {
       return;
     }
 
+    if (hasPublicHolidayInRange(dateRange.from, toDate)) {
+      alert('Cannot book leave on a public holiday.');
+      return;
+    }
+
     if (!editPassword) {
       alert('Please enter the password to save.');
       return;
@@ -182,10 +189,14 @@ export default function LeaveCalendarApp() {
 
   const visibleLeaves = useMemo(() => leaves.filter(l => filters[l.type]), [leaves, filters]);
 
+  // Public holidays (computed, including Buddhist lunar holidays and weekend substitutions)
+  const holidayMap = useMemo(() => getHolidayMap([currentDate.getFullYear()]), [currentDate]);
+
   // Summaries
   const calculateSummary = (targetLeaves: Leave[]) => {
     const summary: Record<string, { PERSONAL: number, ANNUAL: number, SICK: number }> = {};
     targetLeaves.forEach(leave => {
+      if (leave.type === 'CDO') return; // CDO is not counted in summaries
       const s = new Date(leave.startDate);
       const e = new Date(leave.endDate);
       const days = Math.round((e.getTime() - s.getTime()) / (1000 * 3600 * 24)) + 1;
@@ -332,6 +343,7 @@ export default function LeaveCalendarApp() {
               const dateStr = format(date, 'yyyy-MM-dd');
               const daySlotArray = dailySlots[dateStr] || [];
               const isToday = isSameDay(date, new Date());
+              const holiday = holidayMap.get(dateStr);
               
               const totalLeaves = daySlotArray.filter(Boolean).length;
               const extraLeaves = totalLeaves > 2 ? totalLeaves - 2 : 0;
@@ -339,10 +351,14 @@ export default function LeaveCalendarApp() {
               return (
                 <div 
                   key={date.toString()} 
-                  className={`calendar-cell ${isToday ? 'today' : ''}`}
-                  onDoubleClick={() => openOffcanvas(date)}
+                  className={`calendar-cell ${isToday ? 'today' : ''} ${date.getDay() === 0 || date.getDay() === 6 ? 'weekend' : ''} ${holiday ? 'holiday' : ''}`}
+                  title={holiday?.name}
+                  onDoubleClick={() => { if (!holiday) openOffcanvas(date); }}
                 >
-                  <div className="calendar-date">{format(date, 'd')}</div>
+                  <div className="calendar-date">
+                    {format(date, 'd')}
+                    {holiday && <span className="holiday-name">{holiday.name}</span>}
+                  </div>
                   {[0, 1].map(slotIndex => {
                     const leaveId = daySlotArray[slotIndex];
                     if (!leaveId) {
@@ -417,6 +433,14 @@ export default function LeaveCalendarApp() {
             >
               Annual
             </button>
+            <button 
+              type="button" 
+              className={formData.type === 'CDO' ? 'active' : ''} 
+              onClick={() => setFormData({...formData, type: 'CDO'})}
+              title="Change Day Off"
+            >
+              CDO
+            </button>
           </div>
 
           <div style={{ marginBottom: '8px', fontSize: '0.75rem', color: 'var(--primary)', marginTop: '16px' }}>Note (Optional)</div>
@@ -438,7 +462,8 @@ export default function LeaveCalendarApp() {
               selected={dateRange}
               onSelect={setDateRange}
               defaultMonth={dateRange?.from || new Date()}
-              
+              disabled={isPublicHoliday}
+              excludeDisabled
             />
           </div>
 

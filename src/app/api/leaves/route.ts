@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { LeaveType } from '@prisma/client';
 import { requireEditPassword } from '@/lib/auth';
+import { hasPublicHolidayInRange } from '@/lib/holidays';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -45,6 +46,10 @@ export async function POST(request: Request) {
 
     if (!name || !type || !startDate || !endDate) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    if (hasPublicHolidayInRange(startDate, endDate)) {
+      return NextResponse.json({ error: 'Cannot book leave on a public holiday' }, { status: 400 });
     }
 
     const leave = await prisma.leave.create({

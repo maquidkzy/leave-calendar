@@ -44,6 +44,7 @@ enum LeaveType {
   PERSONAL
   ANNUAL
   SICK
+  CDO
 }
 
 model Leave {

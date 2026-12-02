@@ -17,6 +17,8 @@
   --leave-personal-bg: #e3f2fd;
   --leave-annual: #72e128;
   --leave-annual-bg: #f1f8e9;
+  --leave-cdo: #e8890c;
+  --leave-cdo-bg: #fff3e0;
 
   --font-family: 'Roboto', 'Inter', sans-serif;
   
@@ -237,6 +239,41 @@ h1, h2, h3, h4, h5, h6 {
   background-color: #f9f9f9;
 }
 
+.calendar-cell.weekend {
+  background-color: #f0f0f2;
+}
+
+.calendar-cell.weekend:hover {
+  background-color: #e6e6e9;
+}
+
+.calendar-cell.holiday {
+  background-color: #fff1f0;
+  cursor: not-allowed;
+}
+
+.calendar-cell.holiday:hover {
+  background-color: #fff1f0;
+}
+
+.calendar-cell.holiday .calendar-date {
+  color: #d32f2f;
+  font-weight: 700;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+
+.holiday-name {
+  font-size: 0.7rem;
+  font-weight: 500;
+  margin-left: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .calendar-cell.disabled {
   background-color: #fafafa;
   color: rgba(0,0,0,0.38);
@@ -298,6 +335,11 @@ h1, h2, h3, h4, h5, h6 {
 .leave-item.annual {
   background-color: var(--leave-annual-bg);
   color: var(--leave-annual);
+}
+
+.leave-item.cdo {
+  background-color: var(--leave-cdo-bg);
+  color: var(--leave-cdo);
 }
 
 .leave-name {
